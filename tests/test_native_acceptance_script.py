@@ -7,7 +7,7 @@ def test_failed_native_step_preserves_exit_status_and_failure_artifact(tmp_path)
     prefix = tmp_path / "install"
     for name in ("venv/bin", "bin", "lib"):
         (prefix / name).mkdir(parents=True)
-    for name in ("bin/vic_image.exe", "bin/mf6", "bin/mpirun"):
+    for name in ("bin/mf6", "bin/mpirun"):
         executable = prefix / name
         executable.write_text("#!/bin/sh\nexit 0\n")
         executable.chmod(0o755)
@@ -15,7 +15,7 @@ def test_failed_native_step_preserves_exit_status_and_failure_artifact(tmp_path)
     # Fail the first model-preparation step; environment reporting still works.
     python.write_text('#!/bin/sh\nif [ "$1" = "-E" ]; then exit 17; fi\nexit 0\n')
     python.chmod(0o755)
-    for name in ("libmf6.so", "libvic_parent_disconnect.so"):
+    for name in ("libmf6.so", "libvic_cesm.so"):
         (prefix / "lib" / name).touch()
 
     output = tmp_path / "results"

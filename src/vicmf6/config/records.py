@@ -52,10 +52,10 @@ class Mf6Config:
 
 @dataclass(frozen=True, slots=True)
 class VicConfig:
-    """fully resolved VIC Image Driver runtime settings."""
+    """VIC runtime settings; persistent CESM library."""
 
     working_directory: Path
-    executable: Path
+    library: Path
     global_file: Path
     outputs_directory: Path
     exchange_directory: Path
@@ -66,12 +66,8 @@ class VicConfig:
     exchange_conductivity_scale: float
     head_transform: str
     exchange_variable: str = "OUT_GW_EXCHANGE"
-    runoff_variable: str | None = None
     exchange_output_prefix: str | None = None
     mpi_processes: int = 1
-    omp_threads: int = 1
-    spawn_timeout_seconds: int = 3600
-    preload_library: Path | None = None
     initial_state: Path | None = None
     environment: dict[str, str] = field(default_factory=dict)
 

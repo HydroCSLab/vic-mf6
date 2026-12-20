@@ -27,10 +27,9 @@ prefix=$(realpath "$prefix")
 python_exe="$prefix/venv/bin/python"
 for required in \
     "$python_exe" \
-    "$prefix/bin/vic_image.exe" \
     "$prefix/bin/mf6" \
     "$prefix/lib/libmf6.so" \
-    "$prefix/lib/libvic_parent_disconnect.so"
+    "$prefix/lib/libvic_cesm.so"
 do
     if [ ! -x "$required" ] && [ ! -f "$required" ]; then
         printf 'native install is incomplete; missing: %s\n' "$required" >&2
@@ -63,10 +62,11 @@ trap cleanup EXIT
 
 coupler_dir="$work_dir/vic-mf6"
 example_dir="$coupler_dir/examples/stehekin"
-mkdir -p "$coupler_dir"
+mkdir -p "$example_dir"
 cp "$project_dir/pyproject.toml" "$project_dir/README.md" "$project_dir/COPYING" "$project_dir/MANIFEST.in" "$coupler_dir/"
 cp "$project_dir/vicmf6" "$coupler_dir/vicmf6"
-cp -a "$project_dir/src" "$project_dir/native" "$project_dir/scripts" "$project_dir/examples" "$coupler_dir/"
+cp -a "$project_dir/src" "$project_dir/native" "$project_dir/scripts" "$coupler_dir/"
+cp "$project_dir/examples/stehekin/create_mf6.py" "$example_dir/"
 cp -a "$bundle_dir/examples/stehekin/." "$example_dir/"
 
 render_config() {
@@ -80,8 +80,8 @@ output = Path(sys.argv[2])
 prefix = sys.argv[3]
 marker = "@INSTALL_DIR@"
 
-if template.count(marker) != 3:
-    raise SystemExit(f"expected three {marker} markers in {output}")
+if template.count(marker) != 2:
+    raise SystemExit(f"expected two {marker} markers in {output}")
 
 output.write_text(template.replace(marker, prefix), encoding="utf-8")
 PY

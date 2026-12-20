@@ -13,7 +13,7 @@ the Stehekin basin.
 Complete the repository installation and smoke tests in the root
 [README](../../README.md). The acceptance run also needs:
 
-- a modified VIC 5 Image Driver executable;
+- the VIC CESM shared library;
 - a MODFLOW 6 shared library with XMI and API6 support;
 - a Stehekin VIC global file whose DOMAIN, PARAMETERS, and FORCING paths are
   readable; and
@@ -39,10 +39,11 @@ mf6:
   library: /absolute/path/to/libmf6.so
 
 vic:
-  global_file: /absolute/path/to/Stehekin_image_test.global.txt
-  executable: /absolute/path/to/vic_image.exe
+  global_file: /absolute/path/to/stehekin.global.txt
+  library: /absolute/path/to/libvic_cesm.so
 ~~~
 
+Use the bundled single-elevation-band global file in `bundle/examples/stehekin/`.
 The local configuration is ignored by Git.
 
 ## Run complete acceptance
@@ -57,11 +58,10 @@ The wrapper performs these steps in order:
 1. clears only the example's prior generated run products;
 2. builds the 12-cell connected MODFLOW 6 DISU fixture;
 3. rebuilds the conservative VIC-MODFLOW 6 overlap table;
-4. builds the native MPI child-disconnect helper;
-5. runs configuration inspection and preflight;
-6. launches one controller and one MODFLOW 6 worker;
-7. checks ten daily coupling windows and both exchange directions; and
-8. writes the postprocessing tables, acceptance record, report, and figures.
+4. runs configuration inspection and preflight;
+5. launches one controller and one MODFLOW 6 worker;
+6. checks ten daily coupling windows and both exchange directions; and
+7. writes the postprocessing tables, acceptance record, report, and figures.
 
 A successful run ends with the Stehekin checker and postprocessor reporting
 PASS or **[OK]**. Review:
@@ -84,7 +84,7 @@ examples/stehekin/run/
 ~~~
 
 These paths are ignored by Git. The workflow reads but does not modify the
-configured VIC global file, VIC executable, or MODFLOW 6 shared library.
+configured VIC global file, VIC library, or MODFLOW 6 shared library.
 
 ## Run individual stages
 
@@ -95,8 +95,6 @@ python examples/stehekin/create_mf6.py
 
 ./scripts/build_stehekin_exchange_table.sh \
     examples/stehekin/config.local.yml
-
-./native/build_disconnect.sh
 
 ./vicmf6 inspect -c examples/stehekin/config.local.yml
 ./vicmf6 preflight -c examples/stehekin/config.local.yml

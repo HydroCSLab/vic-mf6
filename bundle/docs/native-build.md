@@ -47,26 +47,13 @@ mkdir -p "$HOME/usr/local/src" "$HOME/usr/local/bin" \
     "$VICMF6_PREFIX/bin" "$VICMF6_PREFIX/lib" "$VICMF6_BUILD"
 ```
 
-## Build VIC Image Driver
+## Build the VIC CESM library
 
-Build the modified VIC source with the NetCDF and MPI development libraries
-visible on the active `PATH` and compiler search path:
+From the framework root, compile the C bridge with VIC and the active MPI and NetCDF libraries.
 
-```bash
-vic_revision=$(git -C "$BUNDLE_DIR/components/vic" rev-parse HEAD)
-make -C "$BUNDLE_DIR/components/vic/vic/drivers/image" model \
-    GIT_VERSION="$vic_revision" \
-    HOSTNAME=vicmf6-native \
-    LOG_LVL=30 \
-    USER="$USER"
-install -D -m 0755 "$BUNDLE_DIR/components/vic/vic/drivers/image/vic_image.exe" \
-    "$VICMF6_PREFIX/bin/vic_image.exe"
-ln -sfn "$VICMF6_PREFIX/bin/vic_image.exe" "$HOME/usr/local/bin/vic_image.exe"
+```sh
+sh native/build_cesm.sh "$BUNDLE_DIR/components/vic/vic" "$VICMF6_PREFIX/lib/libvic_cesm.so"
 ```
-
-The VIC checkout includes the coupling-specific source changes.
-Do not substitute an arbitrary released VIC executable: it must read the
-groundwater-head interface and write signed `OUT_GW_EXCHANGE` output.
 
 ## Build parallel MODFLOW 6 and its XMI library
 
@@ -93,7 +80,7 @@ source lines under strict Fortran 2018 diagnostics.
 When reconfiguring an existing build directory, replace the first command with
 the same command plus `--reconfigure`.
 
-## Install vicmf6 and the MPI helper
+## Install vicmf6
 
 Create an isolated Python environment and compile `mpi4py` against the active
 MPI installation.
@@ -108,10 +95,6 @@ MPICC=mpicc python -m pip install --ignore-installed --no-binary=mpi4py \
     --requirement "$BUNDLE_DIR/requirements-container.txt"
 python -m pip install --no-build-isolation --no-deps .
 python -m pip install 'pytest>=8'
-
-mpicc -shared -fPIC -O2 -Wall -Wextra \
-    -o "$VICMF6_PREFIX/lib/libvic_parent_disconnect.so" \
-    native/mpi_finalize_disconnect.c
 ```
 
 Set the runtime paths for the current shell:
@@ -124,7 +107,7 @@ export LD_LIBRARY_PATH="$VICMF6_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 Verify the installed programs before running a coupled case:
 
 ```bash
-vic_image.exe -v
+test -r "$VICMF6_PREFIX/lib/libvic_cesm.so"
 mf6 -v
 vicmf6 --help
 python -m pytest tests -ra

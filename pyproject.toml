@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vicmf6"
 version = "0.1.0rc1"
-description = "MPI-parallel two-way coupling between the VIC Image Driver and MODFLOW 6"
+description = "MPI-parallel two-way coupling between VIC and MODFLOW 6"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"
@@ -17,6 +17,7 @@ authors = [
 dependencies = [
   "numpy>=1.24",
   "PyYAML>=6.0",
+  "tomli>=1.1; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]

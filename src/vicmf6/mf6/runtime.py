@@ -1,6 +1,6 @@
 """Persistent rank-local MODFLOW lifecycle through XMI.
 
-Initialize once, preserve groundwater state across VIC restarts, and finalize
+Initialize once, preserve groundwater state across coupling windows, and finalize
 only after successful collective completion. Every accepted advance ends on
 an original TDIS boundary and samples API flows after finalizing the solve."""
 

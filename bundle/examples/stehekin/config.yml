@@ -8,11 +8,8 @@ mf6:
 
 vic:
   global_file: stehekin.global.txt
-  executable: "@INSTALL_DIR@/bin/vic_image.exe"
+  library: "@INSTALL_DIR@/lib/libvic_cesm.so"
   mpi_processes: 1
-  omp_threads: 1
-  spawn_timeout_seconds: 3600
-  preload_library: "@INSTALL_DIR@/lib/libvic_parent_disconnect.so"
 
 coupling:
   exchange_table: exchange_table.csv

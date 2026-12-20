@@ -36,14 +36,15 @@ FORCE_TYPE VP       vp
 FORCE_TYPE WIND     wind
 
 PARAMETERS input/stehekin_parameters_20160327.nc
-SNOW_BAND TRUE
+# The CESM driver uses one elevation band per cell.
+SNOW_BAND FALSE
 BASEFLOW ARNO
 JULY_TAVG_SUPPLIED FALSE
 ORGANIC_FRACT FALSE
 LAI_SRC FROM_VEGPARAM
 NODES 3
 
-# the coupler replaces this directory for every restart-safe window.
+# the coupler replaces this directory at initialization.
 RESULT_DIR /tmp/vic-output
 
 OUTFILE fluxes
@@ -65,7 +66,7 @@ OUTVAR OUT_VP
 OUTVAR OUT_VPD
 OUTVAR OUT_RUNOFF
 OUTVAR OUT_BASEFLOW
-OUTVAR OUT_GW_EXCHANGE
+OUTVAR OUT_GW_EXCHANGE * OUT_TYPE_DOUBLE
 OUTVAR OUT_WATER_ERROR
 OUTVAR OUT_EVAP
 OUTVAR OUT_SWE

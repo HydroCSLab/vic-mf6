@@ -14,7 +14,7 @@ def _parser() -> argparse.ArgumentParser:
         description="build and validate an immutable VIC-MF6 polygon-overlap table"
     )
     parser.add_argument(
-        "--vic-global", required=True, help="VIC Image Driver global file"
+        "--vic-global", required=True, help="VIC global file"
     )
     parser.add_argument("--mf6-sim", required=True, help="MODFLOW 6 mfsim.nam")
     parser.add_argument("--output", required=True, help="exchange-table CSV to create")

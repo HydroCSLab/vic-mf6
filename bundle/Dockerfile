@@ -33,22 +33,9 @@ COPY native /src/vic-mf6/native
 COPY scripts /src/vic-mf6/scripts
 COPY examples /src/vic-mf6/examples
 COPY vicmf6 /src/vic-mf6/vicmf6
-COPY bundle/components.lock /tmp/components.lock
 COPY bundle/requirements-container.txt /tmp/requirements-container.txt
 
-# vic links directly against the same openmpi and netcdf libraries used by
-# the rest of the stack. a stable version string keeps the binary provenance
-# independent of transient docker build metadata.
-RUN vic_revision=$(awk -F '|' '$1 == "vic" {print $2}' /tmp/components.lock) \
-    && test -n "$vic_revision" \
-    && make -C /src/vic/vic/drivers/image model \
-        GIT_VERSION="$vic_revision" \
-        HOSTNAME=vic-mf6-container \
-        LOG_LVL=30 \
-        USER=vicmf6 \
-    && install -D -m 0755 \
-        /src/vic/vic/drivers/image/vic_image.exe \
-        /opt/vicmf6/bin/vic_image.exe
+RUN sh /src/vic-mf6/native/build_cesm.sh /src/vic/vic /opt/vicmf6/lib/libvic_cesm.so
 
 # the parallel build produces both the executable and the xmi shared library.
 # the coupler loads the library while the executable remains useful for direct
@@ -64,13 +51,6 @@ RUN FC=mpifort meson setup /tmp/modflow6-build /src/modflow6 \
         -Dparallel=true \
     && meson compile -C /tmp/modflow6-build \
     && meson install -C /tmp/modflow6-build
-
-# build the small preload library once, with the image's openmpi compiler.
-# runtime acceptance then exercises installed software without compiling code.
-RUN /src/vic-mf6/native/build_disconnect.sh \
-    && install -D -m 0755 \
-        /src/vic-mf6/native/libvic_parent_disconnect.so \
-        /opt/vicmf6/lib/libvic_parent_disconnect.so
 
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/python -m pip install --no-cache-dir \

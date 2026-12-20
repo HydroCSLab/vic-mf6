@@ -20,11 +20,7 @@ from .stages import (
 
 
 def run_coupling(config: ApplicationConfig, *, logger: Logger) -> int:
-    """Advance both models once per window using heads from the previous window.
-
-    Run on every outer MPI rank. A rank-local exception propagates to the CLI,
-    which aborts the world before peers can hang in collective finalization.
-    """
+    """Run VIC and MF6 through the configured exchange windows on all MPI ranks."""
     try:
         from mpi4py import MPI
     except ImportError as exc:
@@ -44,17 +40,18 @@ def run_coupling(config: ApplicationConfig, *, logger: Logger) -> int:
         timings = WindowTimings()
         session.parallel.elapsed_seconds = 0.0
 
-        # 1. Give VIC the groundwater head at the beginning of this window.
+        # The first window uses the initial MF6 heads. Later windows use the
+        # heads from the preceding groundwater solve.
         mapped_head = map_groundwater_heads_to_vic(session, timings)
-        # 2. Advance VIC once and read its signed accumulated exchange depth.
         surface = run_vic_and_broadcast_exchange(session, window, mapped_head, timings)
-        # 3. Convert mm to m3 and verify conservation before solving groundwater.
+
+        # VIC reports a depth over each land cell. Use the overlap areas to
+        # distribute that water volume among the groundwater cells.
         boundary = map_exchange_and_check_conservation(session, surface, timings)
-        # 4. Advance persistent MF6 models under that fixed exchange rate.
         advance, applied = advance_groundwater_and_check_application(
             session, window, boundary, surface, timings
         )
-        # 5. Record accepted results; these heads will drive the next VIC window.
+
         statistics = session.parallel.reduce_groundwater_statistics(advance, timings)
         if session.parallel.is_controller:
             assert statistics is not None and applied is not None

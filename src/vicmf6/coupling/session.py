@@ -1,6 +1,6 @@
 """Own model lifetimes and static geometry for one MPI run.
 
-Rank zero owns VIC restarts, full geometry, and files. Each worker owns one
+Rank zero coordinates VIC workers, full geometry, and files. Each worker owns one
 persistent MF6 model and only that model's overlaps. All ranks retain the same
 VIC cell ordering so time-varying broadcasts never need to send identifiers.
 """
@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from logging import Logger
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -20,7 +19,7 @@ from ..errors import CouplingRuntimeError
 from ..exchange import ExchangeTable
 from ..exchange.runoff import SurfaceRunoffTable
 from ..mf6 import Mf6Runtime
-from ..vic import VicRuntime
+from ..vic.cesm import VicCesmRuntime
 from .parallel import CouplingCommunicator
 
 
@@ -35,9 +34,8 @@ class CouplingSession:
     head_overlap_area_m2: np.ndarray | None
     runoff_table: SurfaceRunoffTable | None = None
     mf6: Mf6Runtime | None = None
-    vic: VicRuntime | None = None
+    vic: VicCesmRuntime | None = None
     diagnostics: DiagnosticsWriter | None = None
-    previous_vic_state: Path | None = None
 
     @classmethod
     def initialize(
@@ -115,8 +113,7 @@ class CouplingSession:
         )
 
         if parallel.is_controller:
-            session.vic = VicRuntime(config.vic, table, logger=logger)
-            session.previous_vic_state = session.vic.initial_state()
+            session.vic = VicCesmRuntime(config.vic, table, logger=logger)
             session.diagnostics = DiagnosticsWriter(
                 config.coupling.diagnostics_directory
             )
@@ -154,6 +151,8 @@ class CouplingSession:
         rank fails, entering them in a finally block can deadlock before the CLI
         reaches MPI.Abort. Failures must propagate directly to that abort path.
         """
+        if self.vic is not None:
+            self.vic.finalize()
         if self.mf6 is not None:
             self.mf6.finalize()
             self.worker_comm.Free()

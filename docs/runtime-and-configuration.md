@@ -6,8 +6,8 @@
 compatible MPI implementation. Avoid changing the MPI provider inside an
 otherwise validated environment.
 
-The modified VIC Image Driver must accept the spatial groundwater-head input,
-write signed `OUT_GW_EXCHANGE`, and support restart-linked coupling windows.
+Build the VIC CESM shared library from the pinned source. The controller sends
+groundwater heads to the VIC workers and receives exchange depths in memory.
 Each coupled MODFLOW 6 GWF model must contain an API6 package named `VICAPI`.
 MODFLOW 6 time units must be days, and time steps must end at coupling
 boundaries.
@@ -33,7 +33,7 @@ python -m pip install -e .
 
 ## Configuration file
 
-Paths relative to the YAML file are resolved from that file's directory.
+The CLI accepts TOML and YAML with the same field names. Paths are relative to the configuration file's directory.
 Absolute paths are useful for external model builds. A minimal configuration
 has this form:
 
@@ -48,11 +48,8 @@ mf6:
 
 vic:
   global_file: /absolute/path/to/vic.global.txt
-  executable: /absolute/path/to/vic_image.exe
+  library: /absolute/path/to/libvic_cesm.so
   mpi_processes: 1
-  omp_threads: 1
-  spawn_timeout_seconds: 3600
-  preload_library: ../../native/libvic_parent_disconnect.so
 
 coupling:
   exchange_table: exchange_table.csv
@@ -76,7 +73,7 @@ diagnostics:
 
 Model dates, VIC cell metadata, GWF model names, MODFLOW 6 time steps, and API
 package information are discovered from the model input files. They are not
-duplicated in the coupling YAML.
+duplicated in the coupling configuration.
 
 When `surface_runoff_table` is present, the controller also reads VIC
 `OUT_RUNOFF`, converts the window depth to volume using each VIC cell area, and
@@ -103,7 +100,7 @@ before loading NumPy or native solvers. It sets missing `OMP_NUM_THREADS`,
 before launching MPI when changing the allocation. Code that calls the Python
 runtime directly must set its environment before importing scientific libraries.
 
-`vic.omp_threads` separately sets these thread counts for each spawned VIC rank.
+Each VIC rank uses one thread. Set `vic.mpi_processes` to distribute land cells.
 It does not change the already-running controller or groundwater workers.
 
 ## Inspect and preflight
@@ -175,7 +172,7 @@ Coupler-owned products are written below the configured run directory:
 
 ```text
 run/
-+-- vic/                 per-window VIC inputs, exchange, outputs, and restarts
++-- vic/                 VIC global file, history output, and final restart
 +-- diagnostics/         rank logs, window records, and run summary
 +-- postprocessing/      derived tables, acceptance record, report, and figures
 ```

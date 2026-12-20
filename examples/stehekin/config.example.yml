@@ -10,11 +10,8 @@ mf6:
 
 vic:
   global_file: "@VIC_GLOBAL_FILE@"
-  executable: "@VIC_EXECUTABLE@"
+  library: "@VIC_LIBRARY@"
   mpi_processes: 1
-  omp_threads: 1
-  spawn_timeout_seconds: 3600
-  preload_library: ../../native/libvic_parent_disconnect.so
 
 coupling:
   exchange_table: exchange_table.csv

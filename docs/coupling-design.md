@@ -95,11 +95,10 @@ MPI_COMM_WORLD
 +-- rank 2              persistent MF6 worker
 +-- ...
 
-rank 0 temporarily spawns the configured VIC child ranks for each window
+rank 0 starts the configured VIC worker group once
 ```
 
-MODFLOW 6 state remains live through XMI for the complete run. VIC advances in
-restart-linked child jobs. Outer ranks and VIC child ranks are separate
+MODFLOW 6 state remains live through XMI for the complete run. VIC retains state in its CESM workers between windows. Outer ranks and VIC child ranks are separate
 parallelism controls.
 
 ## Verification evidence

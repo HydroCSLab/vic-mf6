@@ -19,9 +19,9 @@ def _write_minimal_models(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     vic.mkdir()
 
     library = tmp_path / "libmf6.so"
-    executable = tmp_path / "vic_image.exe"
+    vic_library = tmp_path / "libvic_cesm.so"
     library.write_text("placeholder", encoding="utf-8")
-    executable.write_text("placeholder", encoding="utf-8")
+    vic_library.write_text("placeholder", encoding="utf-8")
 
     (vic / "domain.nc").write_text("placeholder", encoding="utf-8")
     (vic / "params.nc").write_text("placeholder", encoding="utf-8")
@@ -93,18 +93,18 @@ END DIMENSIONS
         "A,0,0,10,48,-120,GW,1,10\n",
         encoding="utf-8",
     )
-    return global_file, mf6 / "mfsim.nam", library, executable
+    return global_file, mf6 / "mfsim.nam", library, vic_library
 
 
 @pytest.fixture
 def minimal_config_path(tmp_path: Path) -> Path:
-    global_file, namefile, library, executable = _write_minimal_models(tmp_path)
+    global_file, namefile, library, vic_library = _write_minimal_models(tmp_path)
     path = tmp_path / "config.yml"
     path.write_text(
         yaml.safe_dump(
             {
                 "mf6": {"namefile": str(namefile), "library": str(library)},
-                "vic": {"global_file": str(global_file), "executable": str(executable)},
+                "vic": {"global_file": str(global_file), "library": str(vic_library)},
                 "coupling": {
                     "exchange_table": "exchange.csv",
                     "interval_days": 1,
@@ -123,8 +123,6 @@ def minimal_config_path(tmp_path: Path) -> Path:
     "section, field, value",
     [
         ("vic", "mpi_processes", 1.5),
-        ("vic", "omp_threads", True),
-        ("vic", "spawn_timeout_seconds", float("inf")),
         ("mf6", "max_solve_iterations", 0),
         ("coupling", "conservation_relative_tolerance", float("nan")),
         ("coupling", "api_absolute_tolerance_m3_per_day", float("inf")),

@@ -1,8 +1,12 @@
 # VIC-MF6
 
-VIC-MF6 couples the VIC 5 Image Driver and MODFLOW 6 with explicit two-way
+VIC-MF6 couples VIC 5 and MODFLOW 6 with explicit two-way
 water exchange. The Docker bundle is the shortest reproducible path for a
 complete build and test.
+
+VIC runs through its CESM driver. Its MPI workers initialize once and exchange
+groundwater heads and fluxes in memory. See
+[CESM configuration and build](docs/cesm-backend.md).
 
 ## Requirements
 
@@ -93,7 +97,7 @@ The complete output is under `bundle/results/stehekin/`. It is ignored by Git.
 | Path | Contents |
 | --- | --- |
 | `src/vicmf6/` | Python coupler and command-line interface |
-| `native/` | MPI child-disconnect helper |
+| `native/` | VIC CESM bridge and build script |
 | `tests/` | Unit, regression, and MPI tests |
 | `examples/stehekin/` | Small end-to-end acceptance case |
 | `bundle/` | Pinned components, Docker build, and acceptance wrappers |
@@ -103,7 +107,7 @@ The complete output is under `bundle/results/stehekin/`. It is ignored by Git.
 
 Use the Docker workflow above for routine verification. If you need to modify
 or debug a component outside Docker, follow [Native developer build](bundle/docs/native-build.md).
-The YAML contract and coupling conventions are documented in
+The TOML and YAML configuration fields and coupling conventions are documented in
 [`docs/`](docs/README.md).
 
 ## Citation and license
