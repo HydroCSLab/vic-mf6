@@ -1,14 +1,10 @@
-# Abd's VIC–MF6 run notes
+# Quick start
 
-Run these commands from this checkout. Choose **one** installation option.
+Run these commands from the root of the repository checkout. Choose **one** installation option.
 Python 3.10+ is required. `pip` installs the Python framework; native coupling
-also needs the modified VIC executable, parallel `libmf6.so`, and a compatible
-MPI installation (`mpirun` and `mpicc`). See [native build instructions](bundle/docs/native-build.md)
+also needs the VIC CESM shared library, parallel `libmf6.so`, and a compatible
+MPI installation (`mpirun` and `mpicc`). See [native build instructions](../bundle/docs/native-build.md)
 if those are not installed, or use the Docker example below.
-
-```bash
-cd ~/projects/nmhydro/vic-mf6-submit
-```
 
 ## 1. Install with a venv
 
@@ -58,7 +54,7 @@ cp examples/stehekin/config.example.yml examples/stehekin/config.local.yml
 vi examples/stehekin/config.local.yml
 ```
 
-Replace `@MF6_LIBRARY@`, `@VIC_GLOBAL_FILE@`, and `@VIC_EXECUTABLE@` with absolute
+Replace `@MF6_LIBRARY@`, `@VIC_GLOBAL_FILE@`, and `@VIC_LIBRARY@` with absolute
 paths. The VIC global file must point to available Stehekin input data.
 Then run:
 
@@ -67,7 +63,7 @@ Then run:
 cat examples/stehekin/run/postprocessing/acceptance_summary.txt
 ```
 
-This builds the small MF6 fixture and MPI helper, generates the overlap table,
+This builds the small MF6 fixture, generates the overlap table,
 runs ten coupling windows, and writes tables, figures, and a report. It replaces
 previous generated Stehekin products under `examples/stehekin/run/` and the
 example's exchange table. Use this script for the disposable example only.
@@ -78,8 +74,8 @@ data; the host Python installation above is not needed for this route.
 ```bash
 git submodule update --init --recursive
 ./bundle/scripts/build-image.sh
-./bundle/scripts/run-acceptance.sh bundle/results/abd-stehekin-01
-cat bundle/results/abd-stehekin-01/acceptance-status.txt
+./bundle/scripts/run-acceptance.sh bundle/results/stehekin-01
+cat bundle/results/stehekin-01/acceptance-status.txt
 ```
 
 Choose a new or empty result directory each time. Rebuild the image after source
@@ -95,7 +91,6 @@ timesteps. Save MF6 heads and budgets for postprocessing.
 First create the overlap table from your grids (replace paths and the CRS):
 
 ```bash
-./native/build_disconnect.sh
 ./scripts/build_exchange_table.sh \
     /path/to/my-case/vic.global.txt \
     /path/to/my-case/mf6/mfsim.nam \
@@ -115,12 +110,11 @@ cp examples/stehekin/config.example.yml /path/to/my-case/config.yml
 vi /path/to/my-case/config.yml
 ```
 
-Set `mf6.namefile`, `mf6.library`, `vic.global_file`, `vic.executable`,
-`vic.preload_library`, and `coupling.exchange_table` to the corresponding absolute
-paths. The helper is `native/libvic_parent_disconnect.so` in this checkout.
+Set `mf6.namefile`, `mf6.library`, `vic.global_file`, `vic.library`, and `coupling.exchange_table` to the corresponding absolute
+paths.
 Set `run.directory` to a fresh output location. Choose the coupling interval,
 exchange length, conductivity scale, and head transform for your case; the
-Stehekin values are example settings. See the [configuration reference](docs/runtime-and-configuration.md).
+Stehekin values are example settings. See the [configuration reference](runtime-and-configuration.md).
 
 Inspect, validate, and run **one VIC model plus one MF6 GWF model**:
 

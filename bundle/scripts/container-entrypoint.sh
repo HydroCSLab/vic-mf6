@@ -72,8 +72,8 @@ install_dir = sys.argv[3]
 marker = "@INSTALL_DIR@"
 template = source_file.read_text(encoding="utf-8")
 
-if template.count(marker) != 3:
-    raise SystemExit(f"expected three {marker} markers in {source_file}")
+if template.count(marker) != 2:
+    raise SystemExit(f"expected two {marker} markers in {source_file}")
 
 output_file.write_text(template.replace(marker, install_dir), encoding="utf-8")
 PY

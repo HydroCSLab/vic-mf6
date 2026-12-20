@@ -16,6 +16,14 @@ from .records import ApplicationConfig
 
 
 def _validate_cross_section_contract(config: ApplicationConfig) -> None:
+    if 86400 % config.vic_source.model_steps_per_day:
+        raise ConfigurationError(
+            "The native CESM clock requires an integer number of seconds per VIC step"
+        )
+    if len(config.vic.forcing_prefixes) != 1:
+        raise ConfigurationError("CESM requires one meteorological forcing stream")
+    if len(config.vic_source.output_streams) != 1:
+        raise ConfigurationError("CESM currently supports one VIC output stream")
     if config.coupling.scheme != "explicit":
         raise ConfigurationError(
             "coupling.scheme must be 'explicit' in version 0.1; iterative coupling is not exposed until general rollback/replay is verified"
@@ -69,7 +77,7 @@ def _validate_paths(config: ApplicationConfig) -> None:
     required_files = {
         "mf6.library": config.mf6.library,
         "mf6.namefile": config.mf6_source.namefile,
-        "vic.executable": config.vic.executable,
+        "vic.library": config.vic.library,
         "vic.global_file": config.vic.global_file,
         "vic.parameters": config.vic.parameters_file,
         "vic.domain": config.vic.domain_file,
@@ -80,19 +88,12 @@ def _validate_paths(config: ApplicationConfig) -> None:
             config.coupling.surface_runoff_table
         )
     for field_name, path in required_files.items():
-        if not path.is_file():
+        if path is None or not path.is_file():
             raise ConfigurationError(f"{field_name} was not found: {path}")
 
     if config.vic.initial_state is not None and not config.vic.initial_state.is_file():
         raise ConfigurationError(
             f"VIC INIT_STATE was not found: {config.vic.initial_state}"
-        )
-    if (
-        config.vic.preload_library is not None
-        and not config.vic.preload_library.is_file()
-    ):
-        raise ConfigurationError(
-            f"vic.preload_library was not found: {config.vic.preload_library}"
         )
 
 

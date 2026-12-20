@@ -51,7 +51,7 @@ def run_vic_and_broadcast_exchange(
     mapped_head_m: np.ndarray | None,
     timings: WindowTimings,
 ) -> SurfaceExchange:
-    """Run one restartable VIC window and distribute its integrated depth in mm."""
+    """Run one VIC window and distribute its integrated depth in mm."""
     depth = np.empty(session.exchange_table.vic_cell_count, dtype=np.float64)
     source_volume = _ZERO_VOLUME
     water_error = None
@@ -65,20 +65,15 @@ def run_vic_and_broadcast_exchange(
         prepared = session.vic.prepare_window(
             window,
             mapped_head_m,
-            previous_state=session.previous_vic_state,
         )
         timings.vic_prepare_seconds = time.perf_counter() - start
         result = session.vic.run_window(prepared)
-        session.previous_vic_state = result.state_file
-        timings.vic_seconds = result.spawn_seconds
-        timings.io_seconds = result.output_read_seconds
+        timings.vic_seconds = result.elapsed_seconds
         water_error = result.maximum_water_error_mm
         start = time.perf_counter()
         depth[:] = session.exchange_table.extract_vic_values(result.exchange_grid_mm)
         source_volume = session.exchange_table.source_volume_from_vic_depth(depth)
         if runoff is not None:
-            if result.runoff_grid_mm is None:
-                raise RuntimeError("configured VIC runoff output was not returned")
             runoff[:] = session.exchange_table.extract_vic_values(result.runoff_grid_mm)
             runoff_source = session.runoff_table.source_volume(runoff)
         timings.mapping_seconds += time.perf_counter() - start

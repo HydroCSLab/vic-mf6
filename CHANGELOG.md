@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- VIC runs through its CESM driver and stays in memory for the whole
+  simulation. The spawned image-driver backend, its restart files and the MPI
+  disconnect shim were removed. `vic.omp_threads` was removed; VIC workers run
+  one thread each.
+
 - Stream saved heads, VIC windows, and API rates; keep large intermediate tables
   on disk and align lateral cell budgets without repeatedly scanning the history.
 - Resolve each model's own binary grid and remove implicit archived geometry;

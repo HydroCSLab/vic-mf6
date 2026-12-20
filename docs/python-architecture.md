@@ -13,7 +13,7 @@ to understand that sequence.
 
 This guide covers every Python file under `src/vicmf6/`, including package
 entry points. For installation and commands to run tests, examples, or your own
-models, use [`run-abd.md`](../run-abd.md).
+models, use [`quickstart.md`](quickstart.md).
 
 - [Overall layout and execution](#overall-layout-and-execution)
 - [Find the module for a question](#where-each-responsibility-lives)
@@ -37,7 +37,6 @@ src/vicmf6/
 ├── driver.py                    Public entry point for coupled execution
 ├── preflight.py, inspection.py   Static checks and readable input summary
 ├── schedule.py                  Coupling windows and VIC record counts
-├── mpi_spawn.py, netcdf.py       VIC launch and shared NetCDF reading rules
 ├── errors.py, __init__.py        Named errors and package exports
 ├── config/                      Validated settings from YAML and model inputs
 ├── model_inputs/                Read existing VIC and MF6 input metadata
@@ -84,7 +83,7 @@ Several file names repeat because each package has its own responsibility:
 | `validation.py` | Checks whether those values satisfy the input contract before calculations depend on them. |
 | `metrics/` | Calculates report quantities from saved outputs, such as cumulative exchange or groundwater budget closure. |
 
-For example, `vic/runtime.py` manages VIC windows, while `mf6/runtime.py`
+For example, `vic/cesm.py` manages VIC windows, while `mf6/runtime.py`
 manages a persistent groundwater model. They use different native interfaces
 and have different lifetimes. Similarly, `diagnostics/` writes evidence during
 execution; `postprocess/` later reads that evidence together with native model outputs.
@@ -100,13 +99,10 @@ execution; `postprocess/` later reads that evidence together with native model o
 | How does YAML become a validated configuration? | `config/loading.py`, `config/validation.py`, `config/records.py` |
 | Where do model calendars and package names come from? | `model_inputs/vic_global.py`, `model_inputs/mf6_simulation.py`, `model_inputs/mf6_time.py` |
 | How is geometry checked and used to exchange water? | `exchange/loading.py`, `exchange/table.py`, `exchange/conservation.py` |
-| How are VIC restarts and global files prepared? | `vic/runtime.py`, `vic/global_file.py`, `vic/restart_files.py` |
-| How is VIC launched? | `mpi_spawn.py` |
 | How does MF6 initialize and retain state? | `mf6/runtime.py` |
 | What happens inside an MF6 substep? | `mf6/advance.py`, `mf6/time_steps.py` |
 | What do API package arrays mean? | `mf6/boundary.py`, `mf6/variables.py` |
 | How are native lateral flows interpreted? | `mf6/native_flow.py`, `mf6/lateral_flow.py` |
-| How are missing VIC values handled? | `netcdf.py` |
 | How is an overlap CSV generated offline? | `preprocess/exchange_builder/` |
 | How are saved outputs loaded, analyzed, and plotted? | `postprocess/loaders/`, `postprocess/metrics/`, `postprocess/figures/` |
 | Where are output columns and acceptance rules defined? | `postprocess/table_schema.py`, `postprocess/acceptance.py` |
@@ -148,8 +144,6 @@ link to its implementation. Start with the top-level entry points and
 | [preflight.py](../src/vicmf6/preflight.py) | Checks the overlap table, model identities, required head metadata, and whether coupling boundaries fit VIC and MF6 timing. Returns a summary without advancing either model. |
 | [inspection.py](../src/vicmf6/inspection.py) | Formats the configuration and preflight summary for `vicmf6 inspect`, including model calendars, mapping counts, and MPI requirements. |
 | [schedule.py](../src/vicmf6/schedule.py) | Defines `CouplingWindow`, builds the sequence of exchange intervals, and converts a duration into an exact number of VIC records. MF6 substeps are handled separately in `mf6/time_steps.py`. |
-| [mpi_spawn.py](../src/vicmf6/mpi_spawn.py) | Launches VIC child ranks from the controller, sets their environment and thread limits, and waits for communicator disconnection. Contains the spawn timeout handling; the C helper supplies the child's matching disconnect. |
-| [netcdf.py](../src/vicmf6/netcdf.py) | Converts NetCDF masks and fill values to NaN and sums VIC records without treating missing data as zero. Shared by runtime and postprocessing readers. |
 | [errors.py](../src/vicmf6/errors.py) | Defines named exception classes for configuration, mapping, conservation, VIC, MF6, coupling, and postprocessing failures. Callers raise these with context; command handling reports them. |
 | [surface_runoff.py](../src/vicmf6/surface_runoff.py) | Compatibility imports for the optional runoff feature. Mapping lives in `exchange/runoff.py`; native SFR access lives in `mf6/boundary.py`. |
 
@@ -159,7 +153,7 @@ selects Python, adds this checkout's `src/` directory, and runs `vicmf6.cli`
 directly. [`pyproject.toml`](../pyproject.toml) declares the installed entry point,
 package dependencies, and optional dependency groups. Each CLI process sets missing
 OpenMP/BLAS thread limits to one before scientific imports, preserving explicit
-shell settings. `vic.omp_threads` applies separately to spawned VIC ranks.
+shell settings. VIC workers run one thread each; use `vic.mpi_processes` for VIC parallelism.
 
 ### `config/`: turn settings into a run contract
 
@@ -180,7 +174,7 @@ models are initialized.
 
 These files read calendars, model names, and file references from existing
 input decks. For example, `model_inputs/vic_global.py` reads the original VIC
-global file; `vic/global_file.py` later writes a derived file for one window.
+global file; `vic/global_file.py` later writes the run configuration at initialization.
 
 | File | What it does and how it connects |
 | --- | --- |
@@ -202,7 +196,7 @@ their own files so they do not obscure the scientific sequence.
 | [coupling/__init__.py](../src/vicmf6/coupling/__init__.py) | Marks the orchestration package and retains the legacy qualified import for its records. |
 | [coupling/explicit.py](../src/vicmf6/coupling/explicit.py) | Implements `run_coupling`: initializes the session, builds windows, calls the physical stages in order, records results, and finalizes a successful run. |
 | [coupling/stages.py](../src/vicmf6/coupling/stages.py) | Implements head mapping, VIC execution, exchange mapping and conservation checks, and groundwater advancement with applied-flow checks. Uses `exchange/`, the model adapters, and `parallel.py`. |
-| [coupling/session.py](../src/vicmf6/coupling/session.py) | Defines `CouplingSession`, the owner of rank-specific resources. Assigns workers to models, distributes overlap rows, initializes adapters, tracks VIC restart state, and caches the head-map denominator. |
+| [coupling/session.py](../src/vicmf6/coupling/session.py) | Defines `CouplingSession`, the owner of rank-specific resources. Assigns workers to models, distributes overlap rows, initializes adapters, and caches the head-map denominator. |
 | [coupling/parallel.py](../src/vicmf6/coupling/parallel.py) | Defines `CouplingCommunicator`: broadcasts VIC exchange, reduces head contributions and diagnostics, and synchronizes ranks before groundwater solves. Specifies which quantities use SUM, MIN, or MAX. |
 | [coupling/records.py](../src/vicmf6/coupling/records.py) | Defines values exchanged between stages: `WindowTimings`, `SurfaceExchange`, `BoundaryExchange`, and `GroundwaterStatistics`. Separates worker-local values from controller totals. |
 | [coupling/reporting.py](../src/vicmf6/coupling/reporting.py) | Converts accepted stage results and timings into a diagnostic record and progress messages. Delegates persistent output to `diagnostics/`. |
@@ -223,19 +217,16 @@ launch models or construct polygons.
 | [exchange/conservation.py](../src/vicmf6/exchange/conservation.py) | Compares signed or net volumes using the configured tolerances. Signed checks detect cancelling errors; net checks allow legitimate cancellation when overlaps merge onto a node. |
 | [exchange/runoff.py](../src/vicmf6/exchange/runoff.py) | Validates VIC-to-SFR reach weights and maps VIC runoff depths to reach volumes. Contains no native model access. |
 
-### `vic/`: run a restart-linked VIC window
+### Persistent VIC workers
 
-`VicRuntime` lives on the controller. Each window gets a new VIC child launch;
-the accepted restart file carries VIC state into the next window.
+The controller starts one MPI worker group and sends heads at each exchange window.
+The workers advance VIC for each weather record and retain their state between windows.
 
-| File | What it does and how it connects |
+| File | Responsibility |
 | --- | --- |
-| [vic/__init__.py](../src/vicmf6/vic/__init__.py) | Exposes `VicRuntime` and its window records while preserving existing imports. |
-| [vic/records.py](../src/vicmf6/vic/records.py) | Defines `PreparedVicWindow` for files and launch settings, and `VicWindowResult` for accumulated exchange, water-error diagnostics, and the accepted restart. |
-| [vic/runtime.py](../src/vicmf6/vic/runtime.py) | Coordinates `prepare_window` and `run_window`: prepares inputs, calls `mpi_spawn.py`, reads output, and requires the expected fresh restart before accepting a window. |
-| [vic/global_file.py](../src/vicmf6/vic/global_file.py) | Renders a window-specific global file from the original template. Replaces coupler-owned timing, state, boundary, and output directives while retaining model physics and forcing settings. |
-| [vic/restart_files.py](../src/vicmf6/vic/restart_files.py) | Writes mapped groundwater heads to VIC's boundary text file and constructs the expected timestamped restart paths. |
-| [vic/outputs.py](../src/vicmf6/vic/outputs.py) | Owns `read_vic_window_outputs`, shared by runtime and postprocessing. Reads exchange, water error, and optional runoff; uses `netcdf.py` so missing records remain missing during temporal accumulation. |
+| [vic/cesm.py](../src/vicmf6/vic/cesm.py) | Owns the worker lifetime, sends forcing and heads, and assembles window totals. |
+| [vic/global_file.py](../src/vicmf6/vic/global_file.py) | Renders model directives for CESM initialization. |
+| [vic/records.py](../src/vicmf6/vic/records.py) | Holds the exchange, runoff, balance error and elapsed time for one window. |
 
 ### `mf6/`: advance persistent groundwater models
 
@@ -381,11 +372,11 @@ models with other stresses still use the full domain CBC check.
 
 | Location | Role |
 | --- | --- |
-| [native/mpi_finalize_disconnect.c](../native/mpi_finalize_disconnect.c) | Runs inside VIC children to disconnect from the Python parent before native MPI finalization. See the lifecycle explanation below. |
+| [native/vic_cesm_bridge.c](../native/vic_cesm_bridge.c) | Connects VIC’s native timestep and MPI communicator to the Python workers. |
 | [scripts/](../scripts/) | Installation/build support, test runners, and example/acceptance workflow scripts. These call the framework and native tools. |
 | [tests/](../tests/) | Automated checks of parsing, mapping, model-adapter contracts, output safety, and MPI behavior. Native execution is also checked through the acceptance workflow. |
 | [examples/](../examples/) | Example inputs and preparation workflows for exercising the framework. |
-| [run-abd.md](../run-abd.md) | Practical installation, testing, example, and own-model commands with and without a virtual environment. |
+| [quickstart.md](quickstart.md) | Practical installation, testing, example, and own-model commands with and without a virtual environment. |
 
 ## Follow the water through one window
 
@@ -394,12 +385,8 @@ models with other stresses still use the full domain CBC check.
    Reducing extensive quantities before division preserves unequal overlap
    weights across worker partitions. The fixed denominator is reduced once at
    initialization.
-2. The controller writes those heads, prepares one VIC global file, and spawns
-   VIC. The previous window's restart is the initial state of this window. The
-   accepted restart becomes the next window's initial state.
-3. VIC's `OUT_GW_EXCHANGE` is accumulated over the window. The shared NetCDF
-   reader preserves missing records as NaN. Coupled cells must be finite;
-   inactive cells elsewhere on the VIC raster may remain masked.
+2. The controller sends the mapped heads to the persistent VIC workers and supplies weather for each land timestep.
+3. The workers accumulate groundwater exchange and runoff and return the fields to the controller.
 4. An overlap transfers `exchange_mm * 0.001 * overlap_area_m2` cubic meters.
    Positive and negative overlap volumes are checked independently. After
    summing onto MF6 nodes, opposing overlaps may cancel; only net volume is
@@ -437,35 +424,7 @@ finalization in an unconditional `finally` block: it can wait for peers already
 blocked in another collective, preventing the failing rank from reaching abort.
 Partial outputs remain diagnostic evidence; they are not accepted restart points.
 
-The spawn timeout uses a Python `SIGALRM` handler. It is not a guaranteed deadline
-for an MPI call that remains blocked in native code: Python can delay signal
-handlers until native code returns. Keep a scheduler wall-time limit around
-production jobs. Testing a deliberately stalled VIC child and enforcing a
-deadline outside the blocked rank remain separate reliability work. See
-[Python's signal-handler execution rules](https://docs.python.org/3/library/signal.html#execution-of-python-signal-handlers).
-
-### Why the small C helper remains
-
-Python already spawns VIC through `MPI.COMM_SELF.Spawn`. The helper in
-[`native/mpi_finalize_disconnect.c`](../native/mpi_finalize_disconnect.c) runs
-inside each VIC child. It intercepts native `MPI_Finalize`, disconnects from the
-parent if there is one, then calls `PMPI_Finalize`.
-
-```text
-Python controller                       VIC child ranks
-COMM_SELF.Spawn ----------------------> MPI_Init and VIC window
-intercommunicator.Disconnect <--------> helper: disconnect parent communicator
-continue with completed VIC outputs    helper: PMPI_Finalize
-```
-
-`MPI_Comm_disconnect` requires matching participation on both sides. A Python
-parent cannot make the child execute that operation. Replacing the helper would
-require changing VIC's native shutdown or adopting and validating a different
-launch arrangement. Keeping it preserves the tested VIC binary and shutdown
-behavior; this refactor adds no compiled component. The helper does not spawn or
-kill ranks. See the Open MPI documentation for
-[MPI_Comm_disconnect](https://docs.open-mpi.org/en/main/man-openmpi/man3/MPI_Comm_disconnect.3.html)
-and [MPI_Finalize](https://docs.open-mpi.org/en/main/man-openmpi/man3/MPI_Finalize.3.html).
+After the last window the controller sends a stop command. VIC workers save their final state, finalize the library and disconnect from the controller.
 
 ## Scaling changes and remaining limits
 
@@ -492,8 +451,7 @@ The refactor removes repeated work without changing the explicit scheme:
 
 This is still a centralized explicit coordinator. Each worker retains the global
 coupled VIC cell order and uses VIC-sized communication buffers. Rank zero holds
-the full geometry and constructs the initial worker partitions. VIC restarts,
-MPI dynamic spawning, and file I/O remain costs. These limits require measurements on the target cluster
+the full geometry and constructs the initial worker partitions. VIC forcing reads, field transfers, and history output remain costs. These limits require measurements on the target cluster
 before claiming large-domain speedups. Changing them would be a separate design
 change, not a consequence of merely adding more modules.
 

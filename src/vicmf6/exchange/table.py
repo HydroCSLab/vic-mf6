@@ -147,19 +147,6 @@ class ExchangeTable:
     def vic_cols(self) -> np.ndarray:
         return self._vic_cols.copy()
 
-    def vic_coordinates(self) -> tuple[np.ndarray, np.ndarray] | None:
-        if any(
-            cell.latitude is None or cell.longitude is None for cell in self.vic_cells
-        ):
-            return None
-        latitude = np.asarray(
-            [cell.latitude for cell in self.vic_cells], dtype=np.float64
-        )
-        longitude = np.asarray(
-            [cell.longitude for cell in self.vic_cells], dtype=np.float64
-        )
-        return latitude, longitude
-
     def vic_interface_elevations_m(self) -> np.ndarray:
         if any(cell.interface_elevation_m is None for cell in self.vic_cells):
             raise ExchangeTableError(
@@ -216,13 +203,6 @@ class ExchangeTable:
         depth = _vic_vector(vic_depth_mm, self.vic_cell_count)
         volumes = depth * 1.0e-3 * self._vic_areas
         return SignedVolume.from_values(volumes)
-
-    def overlap_source_volume(self, vic_depth_mm: np.ndarray) -> SignedVolume:
-        """compute the signed source represented by overlap rows before MF6 aggregation."""
-
-        depth = _vic_vector(vic_depth_mm, self.vic_cell_count)
-        row_volumes = depth[self._overlap_vic_position] * 1.0e-3 * self._overlap_area_m2
-        return SignedVolume.from_values(row_volumes)
 
     def map_vic_depth_to_model(
         self,
@@ -364,11 +344,6 @@ class ExchangeTable:
         model = self._canonical_model_name(model_name)
         nodes = self._overlap_mf6_node_zero[self._model_overlap_indices[model]] + 1
         return np.unique(nodes).astype(np.int64, copy=False)
-
-    def model_node_bounds(self, model_name: str) -> tuple[int, int]:
-        model = self._canonical_model_name(model_name)
-        nodes = self._overlap_mf6_node_zero[self._model_overlap_indices[model]] + 1
-        return int(nodes.min()), int(nodes.max())
 
     def _canonical_model_name(self, model_name: str) -> str:
         requested = str(model_name).strip().casefold()

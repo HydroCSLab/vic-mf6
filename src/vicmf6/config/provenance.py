@@ -36,8 +36,8 @@ def config_as_dict(config: ApplicationConfig) -> dict[str, Any]:
             "max_solve_iterations": config.mf6.max_solve_iterations,
         },
         "vic": {
+            "library": str(config.vic.library),
             "working_directory": str(config.vic.working_directory),
-            "executable": str(config.vic.executable),
             "global_file": str(config.vic.global_file),
             "domain_file": str(config.vic.domain_file),
             "parameters_file": str(config.vic.parameters_file),
@@ -49,14 +49,8 @@ def config_as_dict(config: ApplicationConfig) -> dict[str, Any]:
             "outputs_directory": str(config.vic.outputs_directory),
             "exchange_directory": str(config.vic.exchange_directory),
             "exchange_variable": config.vic.exchange_variable,
-            "runoff_variable": config.vic.runoff_variable,
             "exchange_output_prefix": config.vic.exchange_output_prefix,
             "mpi_processes": config.vic.mpi_processes,
-            "omp_threads": config.vic.omp_threads,
-            "spawn_timeout_seconds": config.vic.spawn_timeout_seconds,
-            "preload_library": str(config.vic.preload_library)
-            if config.vic.preload_library
-            else None,
             "initial_state": str(config.vic.initial_state)
             if config.vic.initial_state
             else None,

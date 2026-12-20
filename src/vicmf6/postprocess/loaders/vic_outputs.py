@@ -8,9 +8,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any
 
+import numpy as np
+
 from ...config import ApplicationConfig
-from ...errors import PostprocessingError, VicRuntimeError
-from ...vic.outputs import read_vic_window_outputs
+from ...errors import PostprocessingError
 
 
 def load_vic_exchange_fields(
@@ -20,31 +21,34 @@ def load_vic_exchange_fields(
 ) -> Iterator[dict[str, Any]]:
     """read the signed VIC exchange field accumulated in each coupling window."""
 
+    from netCDF4 import Dataset
+
     prefix = config.vic.exchange_output_prefix
     if not prefix:
         raise PostprocessingError(
             "the VIC exchange output stream could not be resolved"
         )
 
-    for index in range(expected_windows):
-        tag = f"window-{index:04d}"
-        directory = config.vic.outputs_directory / tag
-        paths = sorted(directory.glob(f"{prefix}.*.nc"))
-        if not paths:
-            raise PostprocessingError(
-                f"no VIC output matching {prefix}.*.nc was found for {tag}: {directory}"
-            )
-
-        try:
-            total, water_error_max, _ = read_vic_window_outputs(
-                directory, prefix=prefix, exchange_variable=config.vic.exchange_variable
-            )
-        except VicRuntimeError as exc:
-            raise PostprocessingError(str(exc)) from exc
-        yield {
-            "index": index,
-            "tag": tag,
-            "field_mm": total,
-            "water_error_max_mm": water_error_max,
-            "files": tuple(paths),
-        }
+    index = 0
+    for path in sorted(config.vic.outputs_directory.glob(f"{prefix}.*.nc")):
+        with Dataset(path) as dataset:
+            exchange = dataset[config.vic.exchange_variable]
+            for record in range(exchange.shape[0]):
+                field = np.ma.asarray(exchange[record], dtype=float).filled(np.nan)
+                error = None
+                if "OUT_WATER_ERROR" in dataset.variables:
+                    values = np.ma.abs(dataset["OUT_WATER_ERROR"][record]).compressed()
+                    if values.size:
+                        error = float(values.max())
+                yield {
+                    "index": index,
+                    "tag": f"window-{index:04d}",
+                    "field_mm": field,
+                    "water_error_max_mm": error,
+                    "files": (path,),
+                }
+                index += 1
+    if index != expected_windows:
+        raise PostprocessingError(
+            f"CESM history has {index} windows; expected {expected_windows}"
+        )

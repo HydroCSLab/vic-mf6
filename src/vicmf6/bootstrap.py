@@ -10,7 +10,7 @@ def configure_thread_environment() -> None:
     """Set defaults before NumPy or native solvers create their thread pools.
 
     Each controller/worker process runs this at CLI startup. Explicit shell
-    settings take precedence; vic.omp_threads controls only spawned VIC ranks.
+    settings take precedence. VIC workers always run one thread each.
     """
     for name in (
         "OMP_NUM_THREADS",

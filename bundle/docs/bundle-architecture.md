@@ -16,10 +16,9 @@ and their license files are also retained under `/opt/vicmf6/src` in the image.
 
 The image builds every native component against one OpenMPI installation:
 
-1. the modified VIC Image Driver executable;
+1. the VIC CESM shared library and its C bridge;
 2. the parallel MODFLOW 6 executable and XMI shared library;
-3. the MPI child-disconnect preload library; and
-4. the installable `vicmf6` Python package and its pinned direct dependencies.
+3. the installable `vicmf6` Python package and its pinned direct dependencies.
 
 Using one MPI implementation inside the image avoids host-library ABI mixing.
 Only Docker communicates with the host; the coupled executables communicate
@@ -34,7 +33,7 @@ The included Stehekin inputs are a small public VIC sample. The groundwater
 model is generated as a numerical fixture and is not a calibrated Stehekin
 groundwater model. This distinction keeps the example focused on software
 contracts: time-window completion, conservative spatial mapping, API volume
-application, signed exchange, restart continuity, water balance, and
+application, signed exchange, state continuity, water balance, and
 groundwater-budget closure.
 
 The runtime works in a disposable directory. It copies only run products,

@@ -71,10 +71,10 @@ class SurfaceModel:
     def __init__(self, config, table, *, logger):
         assert table.overlap_count == 5
 
-    def initial_state(self):
-        return None
+    def finalize(self):
+        (output_path / "finalized-vic").touch()
 
-    def prepare_window(self, window, head, *, previous_state):
+    def prepare_window(self, window, head):
         expected_heads = initial_heads + window.index * node_volumes
         expected = [
             (2 * expected_heads[0] + 8 * expected_heads[2]) / 10,
@@ -82,14 +82,11 @@ class SurfaceModel:
             expected_heads[3],
         ]
         np.testing.assert_allclose(head, expected, rtol=0, atol=1e-12)
-        assert previous_state == (None if window.index == 0 else Path("restart-0"))
         return window
 
     def run_window(self, window):
         return SimpleNamespace(
-            state_file=Path(f"restart-{window.index}"),
-            spawn_seconds=0.0,
-            output_read_seconds=0.0,
+            elapsed_seconds=0.0,
             maximum_water_error_mm=0.0,
             exchange_grid_mm=np.array([[7.0, -4.0, 2.5]]),
         )
@@ -183,12 +180,13 @@ def main():
         ),
     )
     session.Mf6Runtime = GroundwaterModel
-    session.VicRuntime = SurfaceModel
+    session.VicCesmRuntime = SurfaceModel
     session.DiagnosticsWriter = Diagnostics
     run_coupling(config, logger=logging.getLogger(__name__))
     world.Barrier()
     if rank == 0:
         assert all((output_path / f"finalized-{worker}").is_file() for worker in (1, 2))
+        assert (output_path / "finalized-vic").is_file()
         print(f"PASS: {scenario}", flush=True)
 
 

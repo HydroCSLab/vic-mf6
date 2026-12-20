@@ -1,9 +1,11 @@
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 from vicmf6.errors import ExchangeTableError
 from vicmf6.exchange import ExchangeTable
-from vicmf6.vic.outputs import read_vic_window_outputs
+from vicmf6.postprocess.loaders.vic_outputs import load_vic_exchange_fields
 
 
 @pytest.mark.parametrize("exchange_values", [[1.0, np.nan], [-2.0, 3.0]])
@@ -23,8 +25,13 @@ def test_missing_coupled_exchange_is_rejected_and_inactive_cells_remain_masked(
         values[:, 0, 0] = exchange_values
         variable[:] = np.ma.masked_invalid(values)
 
-    field, _, _ = read_vic_window_outputs(
-        directory, prefix="fluxes", exchange_variable="OUT_GW_EXCHANGE"
+    vic = SimpleNamespace(
+        outputs_directory=directory,
+        exchange_output_prefix="fluxes",
+        exchange_variable="OUT_GW_EXCHANGE",
+    )
+    windows = list(
+        load_vic_exchange_fields(SimpleNamespace(vic=vic), expected_windows=2)
     )
 
     table = ExchangeTable.from_records(
@@ -40,11 +47,12 @@ def test_missing_coupled_exchange_is_rejected_and_inactive_cells_remain_masked(
             }
         ]
     )
+    field = windows[-1]["field_mm"]
     assert np.isnan(field[0, 1])
     if np.isnan(exchange_values).any():
         with pytest.raises(ExchangeTableError, match="non-finite"):
             table.extract_vic_values(field)
     else:
         np.testing.assert_array_equal(
-            table.extract_vic_values(field), [sum(exchange_values)]
+            table.extract_vic_values(field), [exchange_values[-1]]
         )

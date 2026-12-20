@@ -14,4 +14,5 @@ that follow the HydroCS technical-file convention:
 `input/checksums.sha256` records the upstream byte content. The bundle checks
 these hashes before every image build. `stehekin.global.txt` is a small bundle
 configuration derived from the sample global file: it uses relative input
-paths and declares the two groundwater-coupling output variables.
+paths, uses one elevation band per cell for the CESM driver, and saves
+groundwater exchange at double precision for the budget comparison.
